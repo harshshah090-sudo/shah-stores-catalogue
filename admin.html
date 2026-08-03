@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shah Stores — Admin Panel</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2A160D">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SS Admin">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=EB+Garamond:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{ --espresso:#2A160D; --espresso-2:#3C2415; --gold:#C9A227; --gold-light:#E7C873; --cream:#F5EFE1; }
+  *{box-sizing:border-box;}
+  body{ background:var(--cream); color:var(--espresso); font-family:'EB Garamond', serif; margin:0; padding:18px 14px 60px; }
+  .wrap{ max-width:760px; margin:0 auto; }
+
+  /* ===== Top bar ===== */
+  .topbar{ display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px; margin-bottom:8px; }
+  .topbar h1{ font-family:'Playfair Display', serif; font-size:25px; color:var(--espresso); margin-bottom:2px; }
+  .topbar .sub{ font-size:13px; color:#8A7B55; font-style:italic; max-width:320px; }
+  .conn-dot{ display:inline-block; width:8px; height:8px; border-radius:50%; background:#B03A2E; margin-right:6px; }
+  .conn-dot.ok{ background:#1E7A44; }
+  .conn-label{ font-size:12px; color:#8A7B55; margin-top:4px; }
+
+  .toolbar{ display:flex; gap:8px; flex-wrap:wrap; margin:16px 0 20px; }
+  .toolbar button{
+    cursor:pointer; border:none; border-radius:7px; font-family:'EB Garamond', serif;
+    font-weight:600; font-size:14px; padding:10px 15px;
+  }
+  .btn-dark{ background:var(--espresso); color:var(--gold-light); }
+  .btn-gold{ background:var(--gold); color:var(--espresso); }
+
+  /* ===== Search + tabs ===== */
+  .search-row{ margin-bottom:12px; }
+  .search-row input{
+    width:100%; padding:11px 13px; border:1.5px solid var(--gold); border-radius:6px;
+    font-family:'EB Garamond', serif; font-size:15px; background:#fff; color:var(--ink);
+  }
+  .tabs{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
+  .tab{
+    font-size:13px; letter-spacing:.03em; padding:6px 13px; border-radius:20px;
+    border:1.5px solid var(--espresso); background:#fff; color:var(--espresso); cursor:pointer; user-select:none;
+  }
+  .tab.active{ background:var(--espresso); color:var(--gold-light); border-color:var(--espresso); }
+
+  /* ===== Bulk delete bar ===== */
+  .bulk-delete-bar{ display:none; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px; padding:10px 12px; background:#fff; border:1px solid #E9DFC0; border-radius:8px; }
+  .bulk-delete-bar label{ display:flex; align-items:center; gap:8px; font-weight:600; margin:0; font-size:14px; }
+  .bulk-delete-bar input[type=checkbox]{ width:18px; height:18px; }
+  .bulk-delete-bar button{ background:#B03A2E; color:#fff; font-size:13px; padding:8px 14px; border:none; border-radius:6px; cursor:pointer; }
+  .bulk-delete-bar button:disabled{ opacity:.4; cursor:not-allowed; }
+
+  /* ===== Dashboard grid ===== */
+  .dash-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(148px,1fr)); gap:14px; }
+  .dash-card{ background:#fff; border:1.5px solid rgba(201,162,39,0.4); border-radius:9px; overflow:hidden; position:relative; }
+  .dash-card .thumb{ aspect-ratio:1/1; background:#F1E9D4; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+  .dash-card .thumb img{ width:100%; height:100%; object-fit:cover; }
+  .dash-card .thumb .ph{ font-size:11px; color:#B3A379; font-style:italic; text-align:center; padding:6px; }
+  .dash-card .body{ padding:8px 10px 10px; }
+  .dash-card .cat{ font-size:10.5px; text-transform:uppercase; letter-spacing:.04em; color:#A88C3D; }
+  .dash-card .name{ font-family:'Playfair Display', serif; font-weight:700; font-size:14px; color:var(--espresso); line-height:1.25; margin:2px 0; }
+  .dash-card .price{ font-size:12.5px; color:var(--espresso-2); }
+  .dash-card .check{ position:absolute; top:8px; left:8px; width:19px; height:19px; z-index:2; }
+  .dash-card .del{ position:absolute; top:7px; right:7px; background:rgba(176,58,46,0.92); color:#fff; border:none; border-radius:5px; font-size:10.5px; padding:4px 7px; z-index:2; cursor:pointer; }
+
+  .empty{ text-align:center; padding:50px 20px; color:#8A7B55; font-style:italic; font-size:15px; }
+  .status{ font-size:13px; margin-top:10px; padding:10px; border-radius:6px; display:none; }
+  .status.ok{ background:#E4F5EA; color:#1E7A44; display:block; }
+  .status.err{ background:#FBE7E4; color:#B03A2E; display:block; }
+  .status.busy{ background:#F1E9D4; color:#8A7B55; display:block; }
+
+  /* ===== Modals ===== */
+  .overlay{ position:fixed; inset:0; background:rgba(20,11,6,.6); display:none; align-items:center; justify-content:center; padding:18px; z-index:50; overflow-y:auto; }
+  .overlay.open{ display:flex; }
+  .modal-box{ background:#fff; border:1px solid var(--gold); border-radius:12px; max-width:480px; width:100%; max-height:88vh; overflow-y:auto; padding:22px 20px; position:relative; margin:auto; }
+  .modal-box h2{ font-family:'Playfair Display', serif; color:var(--espresso); font-size:20px; margin-bottom:14px; padding-right:24px; }
+  .modal-close{ position:absolute; top:14px; right:14px; background:none; border:none; font-size:22px; line-height:1; color:#8A7B55; cursor:pointer; padding:2px 6px; }
+
+  label{ display:block; font-size:14px; font-weight:600; margin:10px 0 4px; }
+  input[type=text], input[type=number], input[type=password], select{
+    width:100%; padding:10px 12px; border:1.5px solid #DCCB9E; border-radius:6px; font-size:15px; background:#FBF7EC;
+    font-family:'EB Garamond', serif; color:var(--espresso);
+  }
+  input[type=file]{ margin-top:4px; width:100%; }
+  .cat-row{ display:flex; gap:8px; }
+  .cat-row select{ flex:1; }
+  .cat-row button{ background:var(--gold); color:var(--espresso); padding:0 14px; white-space:nowrap; border:none; border-radius:6px; cursor:pointer; font-weight:600; }
+  .checkbox-label{ display:flex; align-items:center; gap:8px; font-weight:400; margin-top:10px; }
+  .checkbox-label input{ width:auto; }
+  .hint{ font-size:12px; color:#8A7B55; font-style:italic; margin-top:4px; }
+
+  .btn-primary{ background:var(--espresso); color:var(--gold-light); width:100%; margin-top:14px; border:none; border-radius:6px; padding:12px 16px; font-size:15px; font-weight:600; cursor:pointer; }
+  .btn-primary:disabled{ opacity:.5; cursor:not-allowed; }
+  .btn-secondary{ background:var(--gold); color:var(--espresso); width:100%; border:none; border-radius:6px; padding:12px 16px; font-size:15px; font-weight:600; cursor:pointer; }
+
+  .bulk-count{ font-size:12.5px; color:#8A7B55; margin:8px 0 4px; }
+  .bulk-row{ display:flex; align-items:center; gap:10px; background:#FBF7EC; border:1px solid #E9DFC0; border-radius:8px; padding:8px; margin-bottom:8px; }
+  .bulk-row img{ width:48px; height:48px; object-fit:cover; border-radius:5px; flex-shrink:0; }
+  .bulk-row .fields{ flex:1; display:flex; flex-direction:column; gap:5px; }
+  .bulk-row input{ padding:7px 9px; font-size:13.5px; border:1px solid #DCCB9E; border-radius:5px; background:#fff; }
+  .bulk-row .remove{ background:#FBE7E4; color:#B03A2E; font-size:11px; padding:6px 9px; border:none; border-radius:5px; cursor:pointer; flex-shrink:0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <div>
+      <h1>Shah Stores — Admin</h1>
+      <div class="sub">Manage your catalogue. Keep this page private — do not share this link.</div>
+      <div class="conn-label"><span class="conn-dot" id="connDot"></span><span id="connText">Not connected</span></div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <button class="btn-gold" id="btnConnection">⚙ GitHub Connection</button>
+    <button class="btn-dark" id="btnAddItem">+ Add Item</button>
+    <button class="btn-dark" id="btnBulkUpload">⬆ Bulk Upload</button>
+  </div>
+
+  <div class="search-row">
+    <input type="text" id="searchBox" placeholder="Search your items...">
+  </div>
+  <div class="tabs" id="tabs"></div>
+
+  <div class="bulk-delete-bar" id="bulkDeleteBar">
+    <label><input type="checkbox" id="selectAllItems"> Select all</label>
+    <button type="button" id="deleteSelectedBtn" disabled>Delete selected (<span id="selectedCount">0</span>)</button>
+  </div>
+
+  <div class="dash-grid" id="itemGrid"></div>
+  <div class="empty" id="emptyMsg" style="display:none;">No items yet — tap "Add Item" or "Bulk Upload" to get started.</div>
+</div>
+
+<!-- ===== Connection Modal ===== -->
+<div class="overlay" id="connectionModal">
+  <div class="modal-box">
+    <button class="modal-close" data-close="connectionModal">&times;</button>
+    <h2>GitHub Connection</h2>
+    <label>GitHub username / organisation</label>
+    <input type="text" id="ghOwner" placeholder="harshshah090-sudo">
+    <label>Repository name</label>
+    <input type="text" id="ghRepo" placeholder="e.g. shah-stores-catalogue">
+    <label>Personal Access Token (kept only on this device)</label>
+    <input type="password" id="ghToken" placeholder="ghp_xxxxxxxxxxxx">
+    <button class="btn-secondary" id="saveConfig" style="margin-top:14px;">Save connection</button>
+    <div class="status" id="configStatus"></div>
+  </div>
+</div>
+
+<!-- ===== Add Item Modal ===== -->
+<div class="overlay" id="addItemModal">
+  <div class="modal-box">
+    <button class="modal-close" data-close="addItemModal">&times;</button>
+    <h2>Add New Item</h2>
+    <label>Item name</label>
+    <input type="text" id="itemName" placeholder="e.g. Metal Zip 7 inch">
+    <label>Category</label>
+    <div class="cat-row">
+      <select id="itemCategory"><option value="">No categories yet</option></select>
+      <button type="button" id="addCategoryBtn">+ New</button>
+    </div>
+    <label>Price (optional — leave blank to show "Ask for price")</label>
+    <input type="number" id="itemPrice" placeholder="e.g. 25">
+    <label>Photo</label>
+    <input type="file" id="itemImage" accept="image/*">
+    <label class="checkbox-label"><input type="checkbox" id="itemRemoveBg"> Replace background with white + add shadow</label>
+    <button class="btn-primary" id="uploadBtn">Upload item</button>
+    <div class="status" id="uploadStatus"></div>
+  </div>
+</div>
+
+<!-- ===== Bulk Upload Modal ===== -->
+<div class="overlay" id="bulkModal">
+  <div class="modal-box">
+    <button class="modal-close" data-close="bulkModal">&times;</button>
+    <h2>Bulk Upload Photos</h2>
+    <label>Category (applied to all — you can still fix names/prices below)</label>
+    <div class="cat-row">
+      <select id="bulkCategory"><option value="">No categories yet</option></select>
+      <button type="button" id="bulkAddCategoryBtn">+ New</button>
+    </div>
+    <label>Select multiple photos at once</label>
+    <input type="file" id="bulkImages" accept="image/*" multiple>
+    <label class="checkbox-label"><input type="checkbox" id="bulkRemoveBg"> Replace background with white + add shadow</label>
+    <div class="hint">First use downloads a small AI model — test on 1-2 photos first.</div>
+    <div class="bulk-count" id="bulkCount"></div>
+    <div id="bulkPreviewList"></div>
+    <button class="btn-primary" id="bulkUploadBtn" style="display:none;">Upload all</button>
+    <div class="status" id="bulkStatus"></div>
+  </div>
+</div>
+
+<script type="module">
+  // AI background removal — runs fully in the browser, nothing is uploaded anywhere for this step.
+  import { removeBackground } from "https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/dist/index.mjs";
+  window.__removeBg = removeBackground;
+</script>
+<script>
+const $ = id => document.getElementById(id);
+let bulkFiles = [];
+let cachedItems = [];
+let activeCategory = "All";
+
+/* ---------- Modal open/close ---------- */
+function openModal(id){ $(id).classList.add('open'); }
+function closeModal(id){ $(id).classList.remove('open'); }
+$('btnConnection').addEventListener('click', () => openModal('connectionModal'));
+$('btnAddItem').addEventListener('click', () => openModal('addItemModal'));
+$('btnBulkUpload').addEventListener('click', () => openModal('bulkModal'));
+document.querySelectorAll('[data-close]').forEach(btn => {
+  btn.addEventListener('click', () => closeModal(btn.dataset.close));
+});
+document.querySelectorAll('.overlay').forEach(ov => {
+  ov.addEventListener('click', (e) => { if(e.target === ov) ov.classList.remove('open'); });
+});
+
+/* ---------- Config ---------- */
+function loadConfig(){
+  $('ghOwner').value = localStorage.getItem('gh_owner') || '';
+  $('ghRepo').value = localStorage.getItem('gh_repo') || '';
+  $('ghToken').value = localStorage.getItem('gh_token') || '';
+  updateConnLabel();
+}
+function updateConnLabel(){
+  const owner = localStorage.getItem('gh_owner');
+  const repo = localStorage.getItem('gh_repo');
+  const token = localStorage.getItem('gh_token');
+  if(owner && repo && token){
+    $('connDot').classList.add('ok');
+    $('connText').textContent = `Connected · ${owner}/${repo}`;
+  } else {
+    $('connDot').classList.remove('ok');
+    $('connText').textContent = 'Not connected';
+  }
+}
+loadConfig();
+
+$('saveConfig').addEventListener('click', () => {
+  localStorage.setItem('gh_owner', $('ghOwner').value.trim());
+  localStorage.setItem('gh_repo', $('ghRepo').value.trim());
+  localStorage.setItem('gh_token', $('ghToken').value.trim());
+  updateConnLabel();
+  showStatus('configStatus', 'ok', 'Saved. Loading items...');
+  loadItemsList().then(() => setTimeout(() => closeModal('connectionModal'), 700));
+});
+
+function showStatus(id, type, msg){
+  const el = $(id);
+  el.className = 'status ' + type;
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+function apiBase(){
+  const owner = localStorage.getItem('gh_owner');
+  const repo = localStorage.getItem('gh_repo');
+  return `https://api.github.com/repos/${owner}/${repo}/contents/`;
+}
+function authHeaders(){
+  const token = localStorage.getItem('gh_token');
+  return { 'Authorization': `token ${token}`, 'Accept': 'application/vnd.github+json' };
+}
+
+function fileToBase64(file){
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result.split(',')[1]);
+    r.onerror = reject;
+    r.readAsDataURL(file);
+  });
+}
+
+function formatSize(bytes){
+  if(!bytes) return '';
+  if(bytes < 1024*1024) return Math.round(bytes/1024) + ' KB';
+  return (bytes/1024/1024).toFixed(2) + ' MB';
+}
+
+function loadImageEl(file){
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('Could not read image'));
+    img.src = url;
+  });
+}
+
+function canvasToBlob(canvas, quality){
+  return new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
+}
+
+async function compressImage(file, maxBytes = 950000, startDim = 1800){
+  const img = await loadImageEl(file);
+  let maxDim = startDim;
+  let blob = null;
+
+  for(let dimAttempt = 0; dimAttempt < 4; dimAttempt++){
+    const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+    const w = Math.max(1, Math.round(img.width * scale));
+    const h = Math.max(1, Math.round(img.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+
+    let quality = 0.9;
+    for(let q = 0; q < 7; q++){
+      blob = await canvasToBlob(canvas, quality);
+      if(blob && blob.size <= maxBytes) break;
+      quality = Math.max(0.3, quality - 0.12);
+    }
+    if(blob && blob.size <= maxBytes) break;
+    maxDim = Math.round(maxDim * 0.75);
+  }
+  return blob || file;
+}
+
+async function whiteBackgroundWithShadow(file, onProgress){
+  if(!window.__removeBg) throw new Error('Background removal tool is still loading — try again in a moment.');
+  const cutoutBlob = await window.__removeBg(file, {
+    progress: onProgress ? (key, current, total) => onProgress(current, total) : undefined
+  });
+  const img = await loadImageEl(cutoutBlob);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = img.width;
+  canvas.height = img.height;
+  const ctx = canvas.getContext('2d');
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const shadowSize = Math.max(canvas.width, canvas.height);
+  ctx.save();
+  ctx.shadowColor = 'rgba(30,20,10,0.35)';
+  ctx.shadowBlur = shadowSize * 0.025;
+  ctx.shadowOffsetY = shadowSize * 0.015;
+  ctx.drawImage(img, 0, 0);
+  ctx.restore();
+
+  return canvasToBlob(canvas, 0.92);
+}
+
+async function getItemsJson(){
+  const res = await fetch(apiBase() + 'items.json', { headers: authHeaders() });
+  if(res.status === 404){ return { items: [], sha: null }; }
+  if(!res.ok) throw new Error('Could not read items.json (' + res.status + ')');
+  const data = await res.json();
+  const content = decodeURIComponent(escape(atob(data.content.replace(/\n/g,''))));
+  return { items: JSON.parse(content || '[]'), sha: data.sha };
+}
+
+async function putFile(path, base64Content, message, sha){
+  const body = { message, content: base64Content, branch: 'main' };
+  if(sha) body.sha = sha;
+  const res = await fetch(apiBase() + path, {
+    method: 'PUT',
+    headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  if(!res.ok){
+    const t = await res.text();
+    throw new Error('GitHub error: ' + res.status + ' ' + t.slice(0,200));
+  }
+  return res.json();
+}
+
+/* ---------- Categories ---------- */
+function populateCategories(items, selectValue){
+  const categories = [...new Set(items.map(i => i.category).filter(Boolean))].sort();
+  [$('itemCategory'), $('bulkCategory')].forEach(select => {
+    const prev = selectValue || select.value;
+    select.innerHTML = '';
+    if(categories.length === 0){
+      const opt = document.createElement('option');
+      opt.value = ''; opt.textContent = 'No categories yet — tap + New';
+      select.appendChild(opt);
+    } else {
+      categories.forEach(cat => {
+        const opt = document.createElement('option');
+        opt.value = cat; opt.textContent = cat;
+        select.appendChild(opt);
+      });
+      if(categories.includes(prev)) select.value = prev;
+    }
+  });
+}
+
+function addCategoryFlow(select){
+  const newCat = prompt('Enter new category name (e.g. Thread, Needles, Scissors):');
+  if(!newCat || !newCat.trim()) return;
+  if(select.options.length === 1 && select.options[0].value === ''){ select.innerHTML = ''; }
+  const exists = [...select.options].some(o => o.value.toLowerCase() === newCat.trim().toLowerCase());
+  if(!exists){
+    const opt = document.createElement('option');
+    opt.value = newCat.trim(); opt.textContent = newCat.trim();
+    select.appendChild(opt);
+  }
+  select.value = newCat.trim();
+  populateCategories(cachedItems, newCat.trim());
+}
+$('addCategoryBtn').addEventListener('click', () => addCategoryFlow($('itemCategory')));
+$('bulkAddCategoryBtn').addEventListener('click', () => addCategoryFlow($('bulkCategory')));
+
+/* ---------- Dashboard: tabs, search, grid ---------- */
+function renderTabs(){
+  const cats = ["All", ...new Set(cachedItems.map(i => i.category).filter(Boolean))];
+  $('tabs').innerHTML = "";
+  cats.forEach(cat => {
+    const tab = document.createElement('div');
+    tab.className = 'tab' + (cat === activeCategory ? ' active' : '');
+    tab.textContent = cat;
+    tab.addEventListener('click', () => { activeCategory = cat; renderTabs(); renderGrid(); });
+    $('tabs').appendChild(tab);
+  });
+}
+
+function filteredItems(){
+  const q = $('searchBox').value.trim().toLowerCase();
+  return cachedItems
+    .map((item, idx) => ({ item, idx }))
+    .filter(({item}) => {
+      const matchesCat = activeCategory === "All" || item.category === activeCategory;
+      const matchesQuery = item.name.toLowerCase().includes(q) || (item.category||'').toLowerCase().includes(q);
+      return matchesCat && matchesQuery;
+    });
+}
+
+function renderGrid(){
+  const grid = $('itemGrid');
+  const list = filteredItems();
+  grid.innerHTML = '';
+
+  if(cachedItems.length === 0){
+    $('emptyMsg').style.display = 'block';
+    $('emptyMsg').textContent = 'No items yet — tap "Add Item" or "Bulk Upload" to get started.';
+    $('bulkDeleteBar').style.display = 'none';
+    return;
+  }
+  if(list.length === 0){
+    $('emptyMsg').style.display = 'block';
+    $('emptyMsg').textContent = 'No items match your search.';
+    $('bulkDeleteBar').style.display = 'none';
+    return;
+  }
+  $('emptyMsg').style.display = 'none';
+  $('bulkDeleteBar').style.display = 'flex';
+  $('selectAllItems').checked = false;
+
+  list.forEach(({item, idx}) => {
+    const card = document.createElement('div');
+    card.className = 'dash-card';
+    const thumbHtml = item.image ? `<img src="${item.image}" alt="${item.name}">` : `<div class="ph">No photo</div>`;
+    const priceHtml = item.price ? `₹ ${item.price}` : 'Ask for price';
+    card.innerHTML = `
+      <input type="checkbox" class="item-check" data-idx="${idx}">
+      <button class="del" data-idx="${idx}">Delete</button>
+      <div class="thumb">${thumbHtml}</div>
+      <div class="body">
+        <div class="cat">${item.category || ''}</div>
+        <div class="name">${item.name}</div>
+        <div class="price">${priceHtml}</div>
+      </div>
+    `;
+    card.querySelector('.del').addEventListener('click', () => deleteItem(idx));
+    card.querySelector('.item-check').addEventListener('change', updateSelectedCount);
+    grid.appendChild(card);
+  });
+  updateSelectedCount();
+}
+
+$('searchBox').addEventListener('input', renderGrid);
+
+function getSelectedIndexes(){
+  return Array.from(document.querySelectorAll('.item-check:checked')).map(cb => parseInt(cb.dataset.idx, 10));
+}
+function updateSelectedCount(){
+  const count = getSelectedIndexes().length;
+  $('selectedCount').textContent = count;
+  $('deleteSelectedBtn').disabled = count === 0;
+}
+$('selectAllItems').addEventListener('change', (e) => {
+  document.querySelectorAll('.item-check').forEach(cb => cb.checked = e.target.checked);
+  updateSelectedCount();
+});
+$('deleteSelectedBtn').addEventListener('click', async () => {
+  const indexes = getSelectedIndexes();
+  if(indexes.length === 0) return;
+  if(!confirm(`Remove ${indexes.length} item(s) from the catalogue? This cannot be undone.`)) return;
+  $('deleteSelectedBtn').disabled = true;
+  try{
+    const { items, sha } = await getItemsJson();
+    const toRemove = new Set(indexes);
+    const remaining = items.filter((_, idx) => !toRemove.has(idx));
+    const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(remaining, null, 2))));
+    await putFile('items.json', b64, `Bulk remove ${indexes.length} items via admin panel`, sha);
+    loadItemsList();
+  }catch(e){
+    alert(e.message);
+    $('deleteSelectedBtn').disabled = false;
+  }
+});
+
+async function deleteItem(idx){
+  if(!confirm('Remove this item from the catalogue?')) return;
+  try{
+    const { items, sha } = await getItemsJson();
+    items.splice(idx, 1);
+    const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(items, null, 2))));
+    await putFile('items.json', b64, 'Remove item via admin panel', sha);
+    loadItemsList();
+  }catch(e){
+    alert(e.message);
+  }
+}
+
+async function loadItemsList(){
+  try{
+    const { items } = await getItemsJson();
+    cachedItems = items;
+    populateCategories(items);
+    if(!cachedItems.some(i => i.category === activeCategory)) activeCategory = "All";
+    renderTabs();
+    renderGrid();
+  }catch(e){
+    showStatus('configStatus', 'err', e.message);
+  }
+}
+
+/* ---------- Single item upload ---------- */
+$('uploadBtn').addEventListener('click', async () => {
+  const name = $('itemName').value.trim();
+  const category = $('itemCategory').value;
+  const price = $('itemPrice').value.trim();
+  const file = $('itemImage').files[0];
+
+  if(!name){ showStatus('uploadStatus','err','Please enter an item name.'); return; }
+  if(!category){ showStatus('uploadStatus','err','Please add or select a category first.'); return; }
+  if(!localStorage.getItem('gh_token')){ showStatus('uploadStatus','err','Please save your GitHub connection first.'); return; }
+
+  $('uploadBtn').disabled = true;
+  showStatus('uploadStatus', 'busy', 'Uploading...');
+
+  try{
+    let imagePath = '';
+    if(file){
+      let workingFile = file;
+      if($('itemRemoveBg').checked){
+        showStatus('uploadStatus', 'busy', 'Removing background (first time may take a minute)...');
+        workingFile = await whiteBackgroundWithShadow(file, (cur, tot) => {
+          showStatus('uploadStatus', 'busy', `Removing background... ${Math.round((cur/tot)*100)}%`);
+        });
+      }
+      showStatus('uploadStatus', 'busy', 'Compressing photo...');
+      const compressed = await compressImage(workingFile);
+      showStatus('uploadStatus', 'busy', `Uploading (${formatSize(compressed.size)})...`);
+      const base64 = await fileToBase64(compressed);
+      const safeName = file.name.replace(/[^a-zA-Z0-9.]/g, '_').replace(/\.[^.]+$/, '') + '.jpg';
+      imagePath = `images/${Date.now()}-${safeName}`;
+      await putFile(imagePath, base64, `Add photo for ${name}`, null);
+    }
+
+    const { items, sha } = await getItemsJson();
+    items.push({ name, category, price: price || null, image: imagePath || null });
+    const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(items, null, 2))));
+    await putFile('items.json', b64, `Add item: ${name}`, sha);
+
+    showStatus('uploadStatus', 'ok', `"${name}" added to catalogue.`);
+    $('itemName').value = '';
+    $('itemPrice').value = '';
+    $('itemImage').value = '';
+    $('itemRemoveBg').checked = false;
+    await loadItemsList();
+    setTimeout(() => { closeModal('addItemModal'); $('uploadStatus').style.display='none'; }, 900);
+  }catch(e){
+    showStatus('uploadStatus', 'err', e.message);
+  }finally{
+    $('uploadBtn').disabled = false;
+  }
+});
+
+/* ---------- Bulk upload ---------- */
+function cleanFileName(filename){
+  const base = filename.replace(/\.[^/.]+$/, '');
+  return base.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim()
+    .replace(/\b\w/g, c => c.toUpperCase());
+}
+
+$('bulkImages').addEventListener('change', async () => {
+  const files = Array.from($('bulkImages').files);
+  const removeBg = $('bulkRemoveBg').checked;
+  bulkFiles = files.map(file => ({
+    file, name: cleanFileName(file.name), price: '',
+    blob: null, originalSize: file.size, compressing: true
+  }));
+  renderBulkPreview();
+
+  for(let i = 0; i < bulkFiles.length; i++){
+    try{
+      let working = bulkFiles[i].file;
+      if(removeBg){
+        renderBulkStage(i, bulkFiles.length, 'Removing background...');
+        working = await whiteBackgroundWithShadow(working);
+      }
+      renderBulkStage(i, bulkFiles.length, 'Compressing...');
+      bulkFiles[i].blob = await compressImage(working);
+    }catch(e){
+      bulkFiles[i].blob = bulkFiles[i].file;
+    }
+    bulkFiles[i].compressing = false;
+    renderBulkPreview();
+  }
+});
+
+function renderBulkStage(idx, total, msg){
+  $('bulkCount').textContent = `Processing photo ${idx+1} of ${total}: ${msg}`;
+}
+
+function renderBulkPreview(){
+  const list = $('bulkPreviewList');
+  list.innerHTML = '';
+  const stillCompressing = bulkFiles.some(e => e.compressing);
+  if(!stillCompressing){
+    $('bulkCount').textContent = bulkFiles.length ? `${bulkFiles.length} photo(s) selected` : '';
+  }
+  $('bulkUploadBtn').style.display = bulkFiles.length ? 'block' : 'none';
+  $('bulkUploadBtn').disabled = stillCompressing;
+  $('bulkUploadBtn').textContent = stillCompressing ? 'Processing photos...' : 'Upload all';
+
+  bulkFiles.forEach((entry, idx) => {
+    const row = document.createElement('div');
+    row.className = 'bulk-row';
+    const previewSrc = URL.createObjectURL(entry.blob || entry.file);
+    const sizeLabel = entry.compressing ? 'Processing...' : `${formatSize(entry.originalSize)} → ${formatSize(entry.blob.size)}`;
+    row.innerHTML = `
+      <img src="${previewSrc}">
+      <div class="fields">
+        <input type="text" value="${entry.name}" data-role="name" placeholder="Item name">
+        <input type="number" value="${entry.price}" data-role="price" placeholder="Price (optional)">
+        <div style="font-size:11.5px; color:#8A7B55;">${sizeLabel}</div>
+      </div>
+      <button class="remove" type="button">Remove</button>
+    `;
+    row.querySelector('[data-role=name]').addEventListener('input', e => entry.name = e.target.value.trim());
+    row.querySelector('[data-role=price]').addEventListener('input', e => entry.price = e.target.value.trim());
+    row.querySelector('.remove').addEventListener('click', () => { bulkFiles.splice(idx, 1); renderBulkPreview(); });
+    list.appendChild(row);
+  });
+}
+
+$('bulkUploadBtn').addEventListener('click', async () => {
+  const category = $('bulkCategory').value;
+  if(!category){ showStatus('bulkStatus','err','Please add or select a category first.'); return; }
+  if(!localStorage.getItem('gh_token')){ showStatus('bulkStatus','err','Please save your GitHub connection first.'); return; }
+  if(bulkFiles.length === 0){ showStatus('bulkStatus','err','Select some photos first.'); return; }
+  const emptyName = bulkFiles.find(e => !e.name);
+  if(emptyName){ showStatus('bulkStatus','err','Every photo needs an item name.'); return; }
+
+  $('bulkUploadBtn').disabled = true;
+  const newEntries = [];
+
+  for(let i = 0; i < bulkFiles.length; i++){
+    const entry = bulkFiles[i];
+    showStatus('bulkStatus', 'busy', `Uploading ${i+1} of ${bulkFiles.length}: ${entry.name} (${formatSize(entry.blob.size)})...`);
+    try{
+      const base64 = await fileToBase64(entry.blob);
+      const safeName = entry.file.name.replace(/[^a-zA-Z0-9.]/g, '_').replace(/\.[^.]+$/, '') + '.jpg';
+      const imagePath = `images/${Date.now()}-${i}-${safeName}`;
+      await putFile(imagePath, base64, `Bulk add photo for ${entry.name}`, null);
+      newEntries.push({ name: entry.name, category, price: entry.price || null, image: imagePath });
+    }catch(e){
+      showStatus('bulkStatus', 'err', `Failed on "${entry.name}": ${e.message}`);
+    }
+  }
+
+  try{
+    showStatus('bulkStatus', 'busy', 'Saving catalogue...');
+    const { items, sha } = await getItemsJson();
+    const updated = items.concat(newEntries);
+    const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(updated, null, 2))));
+    await putFile('items.json', b64, `Bulk add ${newEntries.length} items`, sha);
+    showStatus('bulkStatus', 'ok', `${newEntries.length} item(s) added to catalogue.`);
+    bulkFiles = [];
+    $('bulkImages').value = '';
+    $('bulkRemoveBg').checked = false;
+    renderBulkPreview();
+    await loadItemsList();
+    setTimeout(() => { closeModal('bulkModal'); $('bulkStatus').style.display='none'; }, 1200);
+  }catch(e){
+    showStatus('bulkStatus', 'err', 'Could not save catalogue: ' + e.message);
+  }finally{
+    $('bulkUploadBtn').disabled = false;
+  }
+});
+
+/* ---------- Init ---------- */
+if(localStorage.getItem('gh_token')){ loadItemsList(); }
+else { $('emptyMsg').style.display = 'block'; $('emptyMsg').textContent = 'Tap "⚙ GitHub Connection" to get started.'; }
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>

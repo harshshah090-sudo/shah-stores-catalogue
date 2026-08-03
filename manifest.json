@@ -1,0 +1,15 @@
+{
+  "name": "Shah Stores Admin",
+  "short_name": "SS Admin",
+  "description": "Manage the Shah Stores catalogue — add, bulk upload, and remove items.",
+  "start_url": "./admin.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F5EFE1",
+  "theme_color": "#2A160D",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
