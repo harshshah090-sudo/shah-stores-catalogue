@@ -114,6 +114,7 @@
       <h1>Shah Stores — Admin</h1>
       <div class="sub">Manage your catalogue. Keep this page private — do not share this link.</div>
       <div class="conn-label"><span class="conn-dot" id="connDot"></span><span id="connText">Not connected</span></div>
+      <div class="status" id="expiryBanner" style="margin-top:8px; display:none;"></div>
     </div>
   </div>
 
@@ -148,6 +149,9 @@
     <input type="text" id="ghRepo" placeholder="e.g. shah-stores-catalogue">
     <label>Personal Access Token (kept only on this device)</label>
     <input type="password" id="ghToken" placeholder="ghp_xxxxxxxxxxxx">
+    <label>Token expiry date</label>
+    <input type="date" id="ghTokenExpiry">
+    <div class="hint">Set this to whatever date you chose when generating the token on GitHub. Update it here every time you renew.</div>
     <button class="btn-secondary" id="saveConfig" style="margin-top:14px;">Save connection</button>
     <div class="status" id="configStatus"></div>
   </div>
@@ -225,7 +229,9 @@ function loadConfig(){
   $('ghOwner').value = localStorage.getItem('gh_owner') || '';
   $('ghRepo').value = localStorage.getItem('gh_repo') || '';
   $('ghToken').value = localStorage.getItem('gh_token') || '';
+  $('ghTokenExpiry').value = localStorage.getItem('gh_token_expiry') || '';
   updateConnLabel();
+  updateExpiryBanner();
 }
 function updateConnLabel(){
   const owner = localStorage.getItem('gh_owner');
@@ -239,13 +245,44 @@ function updateConnLabel(){
     $('connText').textContent = 'Not connected';
   }
 }
+
+function updateExpiryBanner(){
+  const dateStr = localStorage.getItem('gh_token_expiry');
+  const banner = $('expiryBanner');
+  if(!dateStr){
+    banner.style.display = 'none';
+    return;
+  }
+  const expiry = new Date(dateStr + 'T23:59:59');
+  const today = new Date();
+  const msPerDay = 1000 * 60 * 60 * 24;
+  const daysLeft = Math.ceil((expiry - today) / msPerDay);
+  const niceDate = expiry.toLocaleDateString('en-IN', { day:'numeric', month:'long', year:'numeric' });
+
+  banner.style.display = 'block';
+  if(daysLeft < 0){
+    banner.className = 'status err';
+    banner.textContent = `⛔ Your GitHub token expired on ${niceDate}. Generate a new one and update it in GitHub Connection.`;
+  } else if(daysLeft === 0){
+    banner.className = 'status err';
+    banner.textContent = `⛔ Your GitHub token expires today (${niceDate}). Renew it now.`;
+  } else if(daysLeft <= 14){
+    banner.className = 'status busy';
+    banner.textContent = `⚠ Token expires in ${daysLeft} day(s) — on ${niceDate}. Renew soon and update the date here.`;
+  } else {
+    banner.className = 'status ok';
+    banner.textContent = `Token valid until ${niceDate} (${daysLeft} days left).`;
+  }
+}
 loadConfig();
 
 $('saveConfig').addEventListener('click', () => {
   localStorage.setItem('gh_owner', $('ghOwner').value.trim());
   localStorage.setItem('gh_repo', $('ghRepo').value.trim());
   localStorage.setItem('gh_token', $('ghToken').value.trim());
+  localStorage.setItem('gh_token_expiry', $('ghTokenExpiry').value);
   updateConnLabel();
+  updateExpiryBanner();
   showStatus('configStatus', 'ok', 'Saved. Loading items...');
   loadItemsList().then(() => setTimeout(() => closeModal('connectionModal'), 700));
 });
