@@ -409,8 +409,11 @@ async function putFile(path, base64Content, message, sha){
 }
 
 /* ---------- Categories ---------- */
+let pendingCategories = new Set();
+
 function populateCategories(items, selectValue){
-  const categories = [...new Set(items.map(i => i.category).filter(Boolean))].sort();
+  const fromItems = items.map(i => i.category).filter(Boolean);
+  const categories = [...new Set([...fromItems, ...pendingCategories])].sort();
   [$('itemCategory'), $('bulkCategory')].forEach(select => {
     const prev = selectValue || select.value;
     select.innerHTML = '';
@@ -432,15 +435,9 @@ function populateCategories(items, selectValue){
 function addCategoryFlow(select){
   const newCat = prompt('Enter new category name (e.g. Thread, Needles, Scissors):');
   if(!newCat || !newCat.trim()) return;
-  if(select.options.length === 1 && select.options[0].value === ''){ select.innerHTML = ''; }
-  const exists = [...select.options].some(o => o.value.toLowerCase() === newCat.trim().toLowerCase());
-  if(!exists){
-    const opt = document.createElement('option');
-    opt.value = newCat.trim(); opt.textContent = newCat.trim();
-    select.appendChild(opt);
-  }
-  select.value = newCat.trim();
-  populateCategories(cachedItems, newCat.trim());
+  const catName = newCat.trim();
+  pendingCategories.add(catName);
+  populateCategories(cachedItems, catName);
 }
 $('addCategoryBtn').addEventListener('click', () => addCategoryFlow($('itemCategory')));
 $('bulkAddCategoryBtn').addEventListener('click', () => addCategoryFlow($('bulkCategory')));
